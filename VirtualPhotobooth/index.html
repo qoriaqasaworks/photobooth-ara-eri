@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ara & Eri Virtual Photobooth • #forevERInlovewithARA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+
+    <div id="shutter-flash-overlay" class="shutter-flash-overlay" aria-hidden="true"></div>
+
+    <!-- Dekorasi Sudut Deep Burgundy & Coklat Susu -->
+    <svg class="leaf-corner leaf-top-left" viewBox="0 0 220 220" aria-hidden="true">
+        <path d="M12 18 C58 14, 96 42, 118 82 C76 82, 36 58, 12 18 Z" fill="#6b182e" opacity="0.82"/>
+        <path d="M24 8 C74 16, 114 48, 146 92 C104 88, 58 60, 24 8 Z" fill="#9c7356" opacity="0.72"/>
+        <path d="M10 46 C44 64, 72 96, 86 138 C50 124, 22 92, 10 46 Z" fill="#4f0f21" opacity="0.78"/>
+        <path d="M16 14 L132 108" stroke="#7a543c" stroke-width="2.2" fill="none" opacity="0.62"/>
+    </svg>
+    <svg class="leaf-corner leaf-top-right" viewBox="0 0 220 220" aria-hidden="true">
+        <path d="M12 18 C58 14, 96 42, 118 82 C76 82, 36 58, 12 18 Z" fill="#6b182e" opacity="0.82"/>
+        <path d="M24 8 C74 16, 114 48, 146 92 C104 88, 58 60, 24 8 Z" fill="#9c7356" opacity="0.72"/>
+        <path d="M10 46 C44 64, 72 96, 86 138 C50 124, 22 92, 10 46 Z" fill="#4f0f21" opacity="0.78"/>
+        <path d="M16 14 L132 108" stroke="#7a543c" stroke-width="2.2" fill="none" opacity="0.62"/>
+    </svg>
+    <svg class="leaf-corner leaf-bottom-left" viewBox="0 0 220 220" aria-hidden="true">
+        <path d="M12 18 C58 14, 96 42, 118 82 C76 82, 36 58, 12 18 Z" fill="#6b182e" opacity="0.8"/>
+        <path d="M24 8 C74 16, 114 48, 146 92 C104 88, 58 60, 24 8 Z" fill="#9c7356" opacity="0.7"/>
+        <path d="M10 46 C44 64, 72 96, 86 138 C50 124, 22 92, 10 46 Z" fill="#4f0f21" opacity="0.76"/>
+        <path d="M16 14 L132 108" stroke="#7a543c" stroke-width="2.2" fill="none" opacity="0.58"/>
+    </svg>
+    <svg class="leaf-corner leaf-bottom-right" viewBox="0 0 220 220" aria-hidden="true">
+        <path d="M12 18 C58 14, 96 42, 118 82 C76 82, 36 58, 12 18 Z" fill="#6b182e" opacity="0.8"/>
+        <path d="M24 8 C74 16, 114 48, 146 92 C104 88, 58 60, 24 8 Z" fill="#9c7356" opacity="0.7"/>
+        <path d="M10 46 C44 64, 72 96, 86 138 C50 124, 22 92, 10 46 Z" fill="#4f0f21" opacity="0.76"/>
+        <path d="M16 14 L132 108" stroke="#7a543c" stroke-width="2.2" fill="none" opacity="0.58"/>
+    </svg>
+
+    <!-- SCREEN 1: Welcome -->
+    <div id="welcome-screen" class="screen botanical-bg screen-centered active">
+        <div class="popup-content">
+            <span class="invite-kicker">The Wedding Celebration of</span>
+            <div class="monogram-ae" aria-hidden="true">A&amp;E</div>
+            <h1>Ara &amp; Eri</h1>
+            <p class="full-names-sub">Arthiara Aslamaya Passya &amp; Eri Kartolo</p>
+            <span class="wedding-hashtag">#forevERInlovewithARA</span>
+            <p class="wedding-date-line">Sabtu, 26 Desember 2026</p>
+            <p class="tap-prompt">Tap di mana saja untuk mulai jepret 📸</p>
+
+            <div id="welcome-returning-box" class="welcome-returning-box hidden" onclick="event.stopPropagation()">
+                <p class="returning-greeting">Halo kembali, <strong id="welcome-guest-name">Tamu</strong>! 👋</p>
+                <button type="button" id="welcome-view-collection-btn" class="returning-collection-btn">🖼️ Buka Koleksi Fotoku</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 1B: Isi Nama Tamu Sebelum Pilih Frame -->
+    <div id="name-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <span class="top-bar-title">Ara &amp; Eri</span>
+            <button type="button" id="name-screen-collection-btn" class="mini-btn hidden" onclick="openPersonalCollectionScreen()">🖼️ Koleksiku</button>
+        </div>
+
+        <div class="center-body">
+            <div class="guest-name-card">
+                <div class="monogram-ae" style="font-size: 3.3em; margin-bottom: 4px;">A&amp;E</div>
+                <h2 class="readable-heading">Siapa Nama Kamu?</h2>
+                <p class="sub-hint">Agar Ara &amp; Eri tahu siapa yang mengirim foto &amp; doa</p>
+
+                <input type="text" id="guest-name-input" class="guest-name-input" placeholder="Tulis nama panggilan / lengkapmu..." maxlength="40" autocomplete="name">
+                <p id="name-error-msg" class="name-error-msg hidden">Isi nama kamu dulu ya sebelum lanjut 😊</p>
+
+                <button type="button" id="continue-to-frame-btn" class="action-btn" style="margin-top: 14px;">Lanjut Pilih Frame →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: Pilih Bentuk Frame (1x1, 3x1, 4x2) -->
+    <div id="frame-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <button type="button" class="link-back-btn" onclick="openNameScreen()">← Nama</button>
+            <span id="frame-guest-badge" class="top-bar-tag">Hai, Tamu</span>
+            <button type="button" id="frame-collection-shortcut" class="mini-btn hidden" onclick="openPersonalCollectionScreen()">Koleksiku</button>
+        </div>
+
+        <div class="center-body">
+            <h2 class="readable-heading">Pilih Bentuk Frame</h2>
+            <p class="sub-hint">Full rasio IG Story (9:16) untuk Ara &amp; Eri</p>
+
+            <div class="frame-preview-grid">
+                <button type="button" id="layout-1-btn" class="frame-preview-card" onclick="chooseLayout(1)">
+                    <div class="mini-frame mini-1x1 mini-frame-has-img">
+                        <img src="assets/frame-1x1.png" alt="Frame 1x1" class="mini-frame-png" onerror="this.style.display='none'">
+                        <span class="mini-box"></span>
+                    </div>
+                    <span class="preview-title">Frame 1x1</span>
+                </button>
+
+                <button type="button" id="layout-3-btn" class="frame-preview-card" onclick="chooseLayout(3)">
+                    <div class="mini-frame mini-3x1">
+                        <span class="mini-box"></span>
+                        <span class="mini-box"></span>
+                        <span class="mini-box"></span>
+                    </div>
+                    <span class="preview-title">Frame 3x1</span>
+                </button>
+
+                <button type="button" id="layout-4-btn" class="frame-preview-card" onclick="chooseLayout(4)">
+                    <div class="mini-frame mini-4x2">
+                        <span class="mini-box"></span>
+                        <span class="mini-box"></span>
+                        <span class="mini-box"></span>
+                        <span class="mini-box"></span>
+                    </div>
+                    <span class="preview-title">Frame 4x2</span>
+                </button>
+            </div>
+
+            <div class="frame-screen-footer">
+                <div class="polaroid-footer-badge">
+                    <span class="polaroid-script">Ara &amp; Eri</span>
+                    <span class="polaroid-full">Arthiara Aslamaya Passya &amp; Eri Kartolo</span>
+                    <span class="polaroid-meta">26.12.2026 • #forevERInlovewithARA</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 2B: Pilih Warna Frame Awal dengan Preview Layout -->
+    <div id="color-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <button type="button" class="link-back-btn" onclick="backToFrameScreen()">← Back</button>
+            <span id="chosen-layout-label" class="top-bar-title">Frame 1x1</span>
+            <span class="top-bar-spacer"></span>
+        </div>
+
+        <div class="center-body">
+            <h2 class="readable-heading">Pilih Warna Frame</h2>
+            <p class="sub-hint">Bisa diganti lagi nanti setelah selesai foto</p>
+
+            <div id="color-preview-grid" class="color-preview-grid"></div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: Studio Kolase + Jepret Kamera / Unggah Galeri -->
+    <div id="collage-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <button type="button" class="link-back-btn" onclick="backToColorScreen()">← Back</button>
+            <span id="slot-status" class="top-bar-title">Slot #1 dipilih</span>
+            <button type="button" id="save-collage-btn" class="mini-btn" disabled>Save</button>
+        </div>
+
+        <div class="center-body">
+            <div id="collage-outer" class="collage-outer layout-1">
+                <div id="collage-board" class="collage-board layout-1"></div>
+                <img id="custom-frame-overlay" class="custom-frame-overlay hidden" src="" alt="Frame Overlay">
+                <div id="collage-wreath-footer" class="collage-merged-footer">
+                    <span class="merged-script">Ara &amp; Eri</span>
+                    <span class="merged-meta">26.12.2026 • #forevERInlovewithARA</span>
+                </div>
+            </div>
+            <canvas id="photo-canvas" style="display:none;"></canvas>
+            <input type="file" id="gallery-file-input" accept="image/*" style="display:none;">
+
+            <!-- Pilihan Efek Foto -->
+            <div class="photo-effect-grid" role="group" aria-label="Pilih efek foto">
+                <button type="button" class="effect-preview-card active-effect" data-effect="none" onclick="setPhotoEffect('none')">
+                    <span class="effect-thumb-box"><span class="effect-sample-photo effect-none">A&amp;E</span></span>
+                    <span class="effect-card-label">Normal</span>
+                </button>
+                <button type="button" class="effect-preview-card" data-effect="bw" onclick="setPhotoEffect('bw')">
+                    <span class="effect-thumb-box"><span class="effect-sample-photo effect-bw">A&amp;E</span></span>
+                    <span class="effect-card-label">B&amp;W</span>
+                </button>
+                <button type="button" class="effect-preview-card" data-effect="vintage" onclick="setPhotoEffect('vintage')">
+                    <span class="effect-thumb-box"><span class="effect-sample-photo effect-vintage">A&amp;E</span></span>
+                    <span class="effect-card-label">Vintage</span>
+                </button>
+                <button type="button" class="effect-preview-card" data-effect="vintagedistort" onclick="setPhotoEffect('vintagedistort')">
+                    <span class="effect-thumb-box"><span class="effect-sample-photo effect-vintagedistort">A&amp;E</span></span>
+                    <span class="effect-card-label">Vtg+Distorsi</span>
+                </button>
+            </div>
+
+            <!-- Kontrol Jepret Kamera atau Unggah Galeri -->
+            <div id="capture-controls" class="bottom-controls">
+                <div class="capture-choice-row">
+                    <button type="button" id="snap-btn" class="action-btn compact-btn">📸 Jepret (3s)</button>
+                    <button type="button" id="upload-gallery-btn" class="action-btn secondary compact-btn">🖼️ Galeri</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3B: Ganti Warna Frame dengan Preview Hasil Foto Jepretan -->
+    <div id="post-color-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <button type="button" class="link-back-btn" onclick="backToCollageScreen()">← Edit Foto</button>
+            <span class="top-bar-title">Warna Frame</span>
+            <span class="top-bar-spacer"></span>
+        </div>
+
+        <div class="center-body">
+            <h2 class="readable-heading post-color-heading">Pilih Warna Frame Terbaik</h2>
+            <p class="sub-hint">Tap kartu warna di bawah untuk lihat hasil fotomu</p>
+
+            <div class="post-color-stage">
+                <img id="post-color-main-preview" src="" alt="Preview Hasil Foto dengan Warna Frame">
+            </div>
+
+            <!-- 3 Kartu Preview Foto Hasil Jepretan Tamu di Setiap Warna Frame -->
+            <div id="post-color-options-grid" class="post-color-options-grid"></div>
+
+            <button type="button" id="confirm-post-color-btn" class="action-btn" style="margin-top: 12px;">Lanjut ke Pesan Suara 🎙️</button>
+        </div>
+    </div>
+
+    <!-- MODAL BESAR: Crop, Geser & Zoom Foto Galeri -->
+    <div id="crop-adjust-modal" class="crop-modal hidden">
+        <div class="crop-modal-card">
+            <div class="crop-modal-top">
+                <span id="crop-modal-title" class="zoom-modal-title">Atur Posisi &amp; Zoom • Slot #1</span>
+                <button type="button" id="crop-close-btn" class="zoom-close-btn" aria-label="Batal">✕</button>
+            </div>
+
+            <p class="crop-modal-sub">Geser foto dengan jari atau cubit / geser slider untuk zoom</p>
+
+            <div id="crop-viewport" class="crop-viewport">
+                <img id="crop-preview-img" class="crop-preview-img" src="" alt="Preview Atur Foto">
+                <div class="crop-grid-lines" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+            </div>
+
+            <div class="adjust-zoom-row">
+                <button type="button" id="zoom-out-btn" class="zoom-step-btn" aria-label="Perkecil">−</button>
+                <input type="range" id="adjust-zoom-slider" class="adjust-slider" min="1" max="3" step="0.02" value="1">
+                <button type="button" id="zoom-in-btn" class="zoom-step-btn" aria-label="Perbesar">+</button>
+                <span id="adjust-zoom-val" class="zoom-val-badge">1.0x</span>
+                <button type="button" id="crop-reset-btn" class="crop-reset-btn">Reset</button>
+            </div>
+
+            <div class="crop-modal-actions">
+                <button type="button" id="crop-change-photo-btn" class="action-btn secondary compact-btn">🖼️ Ganti Foto</button>
+                <button type="button" id="crop-apply-btn" class="action-btn compact-btn">✓ Pasang ke Frame</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: Voice Note -->
+    <div id="voice-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <button type="button" class="link-back-btn" onclick="backFromVoiceToPostColor()">← Back</button>
+            <span class="top-bar-title">Pesan Suara • Ara &amp; Eri</span>
+            <span class="top-bar-spacer"></span>
+        </div>
+
+        <div class="center-body">
+            <div class="voice-photo-preview-wrap">
+                <img id="voice-collage-preview" src="" alt="Preview Foto Kolase">
+            </div>
+
+            <div class="voice-box">
+                <h3 class="readable-heading">Tinggalkan Pesan Suara</h3>
+                <p class="voice-sub">Kirim doa untuk Arthiara Aslamaya Passya &amp; Eri Kartolo</p>
+
+                <div class="waveform-wrap">
+                    <canvas id="waveform-canvas" width="420" height="84"></canvas>
+                    <span id="wave-status" class="wave-status">Siap merekam suara</span>
+                </div>
+
+                <button type="button" id="record-btn" class="action-btn">🎙️ Mulai Rekam</button>
+                <button type="button" id="stop-btn" class="action-btn secondary hidden">⏹️ Berhenti Rekam</button>
+
+                <div id="audio-playback" class="hidden">
+                    <audio id="audio-preview" controls></audio>
+                    <div class="flex-btns">
+                        <button type="button" id="retake-audio-btn" class="action-btn secondary">Ulangi Rekaman</button>
+                        <button type="button" id="proceed-review-btn" class="action-btn">Lihat &amp; Kirim ✨</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4B: Animasi Roll Foto -->
+    <div id="roll-screen" class="screen botanical-bg screen-centered hidden">
+        <div class="printer-roll-stage">
+            <p class="printer-roll-label">Mencetak foto Ara &amp; Eri...</p>
+            <div class="printer-slot-mouth"></div>
+            <div class="printer-paper-clip">
+                <img id="roll-photo-img" class="printer-photo-roll" src="" alt="Foto keluar dari kamera">
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 5A: Review & Kirim ke Mempelai -->
+    <div id="review-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <button type="button" class="link-back-btn" onclick="backFromReviewToVoice()">← Back</button>
+            <span class="top-bar-title">#forevERInlovewithARA</span>
+            <span class="top-bar-spacer"></span>
+        </div>
+
+        <div class="center-body">
+            <div class="wedding-keepsake-card">
+                <div class="keepsake-header">
+                    <div class="keepsake-monogram">A&amp;E</div>
+                    <h2 class="readable-heading">Ara &amp; Eri</h2>
+                    <p id="review-guest-label" class="keepsake-couple-full">Dari: Tamu</p>
+                    <p class="keepsake-caption">Sabtu, 26 Desember 2026 • Siap dikirim untuk mempelai</p>
+                </div>
+
+                <div class="keepsake-photo-frame">
+                    <img id="review-image" src="" alt="Hasil Photobooth Tamu">
+                </div>
+
+                <!-- Opsi Ganti Cepat Warna Frame di Layar Review -->
+                <div class="review-color-bar">
+                    <span class="review-color-label">Ganti Warna Frame:</span>
+                    <div id="review-color-pills" class="review-color-pills"></div>
+                </div>
+
+                <div id="review-voice-card" class="wedding-voice-card hidden">
+                    <div class="voice-card-top">
+                        <button type="button" id="review-play-btn" class="wedding-play-btn" aria-label="Putar Pesan Suara">▶</button>
+                        <div class="voice-card-meta">
+                            <span class="voice-card-title">Pesan Suara untuk Ara &amp; Eri</span>
+                            <span id="review-voice-time" class="voice-card-time">00:00</span>
+                        </div>
+                        <div id="review-eq" class="mini-eq">
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+                    <input type="range" id="review-seek" class="wedding-seek" min="0" max="100" value="0" step="0.1">
+                    <audio id="review-audio-player"></audio>
+                </div>
+            </div>
+
+            <button type="button" id="send-to-couple-btn" class="action-btn wedding-send-btn">💌 Kirim ke Ara &amp; Eri</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 5B: Loading Mengirim -->
+    <div id="sending-screen" class="screen botanical-bg screen-centered hidden">
+        <div class="wedding-sending-box">
+            <div class="wedding-ring-loader">A&amp;E</div>
+            <h2 class="readable-heading">Mengirim ke Ara &amp; Eri...</h2>
+            <p>Arthiara Aslamaya Passya &amp; Eri Kartolo • #forevERInlovewithARA</p>
+        </div>
+    </div>
+
+    <!-- SCREEN 6: Halaman Koleksi Foto Pribadi Tamu (Dikenali per HP) -->
+    <div id="result-screen" class="screen botanical-bg screen-flow hidden">
+        <div class="top-bar top-bar-elevated">
+            <span class="top-bar-title">#forevERInlovewithARA</span>
+            <button type="button" class="mini-btn" onclick="startNewGuestFlow()">+ Foto Lagi</button>
+        </div>
+
+        <div class="collection-banner">
+            <h2 id="result-guest-heading" class="readable-heading collection-main-title">Koleksi Fotomu 💌</h2>
+            <p id="result-collection-count" class="collection-sub-info">Terkirim ke Ara &amp; Eri • Tap foto untuk download atau IG Story</p>
+        </div>
+
+        <div id="my-collection-list" class="my-collection-list single-item"></div>
+    </div>
+
+    <!-- Modal Perbesar Foto Pribadi -->
+    <div id="photo-zoom-modal" class="photo-zoom-modal hidden" onclick="closePhotoZoomModal()">
+        <div class="photo-zoom-card" onclick="event.stopPropagation()">
+            <div class="photo-zoom-top">
+                <span id="zoom-modal-title" class="zoom-modal-title">Hasil Photobooth • Ara &amp; Eri</span>
+                <button type="button" id="zoom-close-btn" class="zoom-close-btn" onclick="closePhotoZoomModal()" aria-label="Tutup">✕</button>
+            </div>
+            <div class="photo-zoom-img-wrap">
+                <img id="zoom-modal-img" src="" alt="Foto Utuh Tamu">
+            </div>
+            <div class="photo-zoom-actions">
+                <button type="button" id="zoom-download-btn" class="inline-action-btn save-btn zoom-action-btn">⬇️ Save</button>
+                <button type="button" id="zoom-ig-btn" class="inline-action-btn ig-btn zoom-action-btn">📸 IG Story</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
