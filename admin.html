@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Galeri • Ara & Eri Photobooth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <style>
+        :root {
+            --bg-cream: #f5efe6;
+            --accent-maroon: #4A0D18;
+            --accent-burgundy: #290102;
+            --text-main: #2b1814;
+            --text-muted: #6f5b52;
+            --border-soft: rgba(127, 85, 57, 0.2);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background: var(--bg-cream);
+            color: var(--text-main);
+            padding: 20px 16px 48px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1.5px solid var(--border-soft);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--accent-burgundy);
+        }
+        .header p {
+            margin: 4px 0 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .badge {
+            background: rgba(74, 13, 24, 0.1);
+            color: var(--accent-maroon);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.82rem;
+            padding: 9px 16px;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        button:active { transform: scale(0.96); }
+        .btn-primary {
+            background: linear-gradient(135deg, #4A0D18, #290102);
+            color: #fffbf7;
+        }
+        .btn-secondary {
+            background: #fff;
+            color: var(--accent-maroon);
+            border: 1.5px solid rgba(74, 13, 24, 0.2);
+        }
+        .btn-danger {
+            background: #a41623;
+            color: #fff;
+        }
+        /* Layar Login Sederhana */
+        .login-box {
+            max-width: 360px;
+            margin: 80px auto;
+            background: #fffbf7;
+            border: 1px solid var(--border-soft);
+            border-radius: 24px;
+            padding: 28px 22px;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(41, 1, 2, 0.08);
+        }
+        .login-box input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 999px;
+            border: 1.5px solid var(--border-soft);
+            font-family: inherit;
+            font-size: 0.95rem;
+            text-align: center;
+            margin: 14px 0 10px;
+            outline: none;
+        }
+        .login-box input:focus { border-color: var(--accent-maroon); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: #fffbf7;
+            border: 1px solid var(--border-soft);
+            border-radius: 18px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 6px 18px rgba(41, 1, 2, 0.05);
+        }
+        .card img {
+            width: 100%;
+            border-radius: 12px;
+            display: block;
+            background: #ede4d8;
+            aspect-ratio: 9 / 16;
+            object-fit: cover;
+        }
+        .meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .guest-name {
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--accent-burgundy);
+        }
+        .guest-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        audio {
+            width: 100%;
+            height: 36px;
+        }
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .card-actions button {
+            flex: 1;
+            padding: 8px 10px;
+            font-size: 0.78rem;
+        }
+        .hidden { display: none !important; }
+        .empty-state {
+            text-align: center;
+            padding: 48px 16px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- PIN Login Admin -->
+    <div id="login-section" class="login-box">
+        <h2 style="margin:0; color:#290102;">Admin Galeri</h2>
+        <p style="margin:6px 0 0; font-size:0.84rem; color:#6f5b52;">Ara &amp; Eri • 25 Des 2026</p>
+        <input type="password" id="admin-pin-input" placeholder="Masukkan PIN Admin">
+        <p id="login-error" class="hidden" style="color:#a41623; font-size:0.8rem; margin:0 0 10px; font-weight:700;">PIN salah!</p>
+        <button class="btn-primary" style="width:100%;" onclick="checkAdminPin()">Masuk Dashboard</button>
+    </div>
+
+    <!-- Dashboard Galeri -->
+    <div id="dashboard-section" class="container hidden">
+        <div class="header">
+            <div>
+                <h1>Galeri Tamu • Ara &amp; Eri</h1>
+                <p>#forevERInlovewithARA • Semua foto &amp; voice note tersimpan di sini</p>
+            </div>
+            <div class="header-actions">
+                <span id="total-count" class="badge">0 foto</span>
+                <button class="btn-secondary" onclick="loadSubmissions()">Refresh</button>
+                <button class="btn-primary" onclick="downloadAllPhotos()">Download Semua</button>
+            </div>
+        </div>
+
+        <div id="loading-msg" class="empty-state">Memuat foto tamu...</div>
+        <div id="gallery-grid" class="grid"></div>
+    </div>
+
+    <script>
+        // Ganti PIN ini sesuai keinginanmu
+        const ADMIN_PIN = "251226";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCICDFAbAENDMpuv_Kq6bXTiJnu2J4CtDQ",
+            authDomain: "wedding-photobooth-9f7af.firebaseapp.com",
+            projectId: "wedding-photobooth-9f7af",
+            storageBucket: "wedding-photobooth-9f7af.firebasestorage.app",
+            messagingSenderId: "776208261451",
+            appId: "1:776208261451:web:0d7caf3f4ad870797cc8ce",
+            measurementId: "G-7LN5EWMJGT"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        let allItems = [];
+
+        function checkAdminPin() {
+            const val = document.getElementById('admin-pin-input').value.trim();
+            if (val === ADMIN_PIN) {
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('dashboard-section').classList.remove('hidden');
+                loadSubmissions();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('admin-pin-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') checkAdminPin();
+        });
+
+        async function loadSubmissions() {
+            const grid = document.getElementById('gallery-grid');
+            const loading = document.getElementById('loading-msg');
+            loading.classList.remove('hidden');
+            loading.innerText = 'Memuat foto tamu...';
+            grid.innerHTML = '';
+
+            try {
+                const snap = await db.collection("guest_submissions").orderBy("createdAtMs", "desc").get();
+                allItems = [];
+                snap.forEach(doc => allItems.push({ id: doc.id, ...doc.data() }));
+
+                document.getElementById('total-count').innerText = `${allItems.length} foto`;
+
+                if (allItems.length === 0) {
+                    loading.innerText = 'Belum ada foto yang masuk.';
+                    return;
+                }
+
+                loading.classList.add('hidden');
+                allItems.forEach((item, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+
+                    const safeName = (item.guestName || 'Tamu').replace(/[^\w\s-]/g, '').trim() || 'Tamu';
+                    const timeStr = item.createdAtMs
+                        ? new Date(item.createdAtMs).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+                        : '-';
+
+                    card.innerHTML = `
+                        ${item.imageData ? `<img src="${item.imageData}" alt="${safeName}">` : ''}
+                        <div class="meta">
+                            <span class="guest-name">${item.guestName || 'Tamu'}</span>
+                            <span class="guest-time">${timeStr}</span>
+                        </div>
+                        ${item.audioData ? `<audio controls src="${item.audioData}"></audio>` : ''}
+                        <div class="card-actions">
+                            <button class="btn-primary" onclick="downloadOne('${item.id}', '${safeName}-${allItems.length - idx}')">Save</button>
+                            <button class="btn-danger" onclick="deleteSubmission('${item.id}')">Hapus</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (err) {
+                loading.innerText = 'Gagal memuat data: ' + err.message;
+            }
+        }
+
+        function downloadOne(id, filename) {
+            const item = allItems.find(x => x.id === id);
+            if (!item || !item.imageData) return;
+            const a = document.createElement('a');
+            a.href = item.imageData;
+            a.download = `Ara-Eri-${filename}.jpg`;
+            a.click();
+        }
+
+        async function downloadAllPhotos() {
+            for (let i = 0; i < allItems.length; i++) {
+                const item = allItems[i];
+                if (!item.imageData) continue;
+                const safeName = (item.guestName || 'Tamu').replace(/[^\w\s-]/g, '').trim() || 'Tamu';
+                downloadOne(item.id, `${safeName}-${allItems.length - i}`);
+                await new Promise(r => setTimeout(r, 350));
+            }
+        }
+
+        async function deleteSubmission(id) {
+            if (!confirm('Hapus foto ini dari galeri?')) return;
+            await db.collection("guest_submissions").doc(id).delete();
+            loadSubmissions();
+        }
+    </script>
+</body>
+</html>

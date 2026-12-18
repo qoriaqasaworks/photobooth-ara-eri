@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ara & Eri • Virtual Photobooth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+    <!-- Layer Aksen Bunga Global (lapisan belakang, fade halus saat masuk halaman foto) -->
+    <div id="floral-corner-layer" class="floral-corner-layer" aria-hidden="true">
+        <div class="floral-corner floral-top-left"></div>
+        <div class="floral-corner floral-bottom-right"></div>
+    </div>
+
+    <div id="shutter-flash-overlay" class="shutter-flash-overlay"></div>
+
+    <!-- 1. WELCOME -->
+    <section id="welcome-screen" class="screen active">
+        <div class="welcome-card">
+            <p class="welcome-tag">#forevERInlovewithARA</p>
+            <h1>Ara &amp; Eri</h1>
+            <p class="welcome-date">25 Desember 2026</p>
+            <p class="welcome-cta">Tap layar untuk mulai foto</p>
+            <div id="welcome-returning-box" class="returning-box hidden">
+                <span class="returning-text">Welcome back, <strong id="welcome-guest-name">Tamu</strong></span>
+                <button type="button" id="welcome-view-collection-btn" class="secondary-btn small-btn">
+                    Koleksi Fotoku
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. NAMA TAMU -->
+    <section id="name-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="showOnlyScreen(welcomeScreen)">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span class="badge-pill">Guestbook</span>
+                <button type="button" id="name-screen-collection-btn" class="ghost-btn hidden" onclick="openPersonalCollectionScreen()">Koleksiku</button>
+            </div>
+            <div class="center-header">
+                <h2>Siapa Nama Kamu?</h2>
+                <p class="subtitle">Bakal muncul di kartu ucapan &amp; album fotomu</p>
+            </div>
+            <input type="text" id="guest-name-input" placeholder="Contoh: Qori &amp; Tim" maxlength="40" autocomplete="name">
+            <p id="name-error-msg" class="error-text hidden">Isi nama kamu dulu ya!</p>
+            <button type="button" id="continue-to-frame-btn" class="primary-btn">Lanjut Pilih Frame</button>
+        </div>
+    </section>
+
+    <!-- 3. PILIH LAYOUT FRAME -->
+    <section id="frame-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="showOnlyScreen(nameScreen)">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span id="frame-guest-badge" class="badge-pill">Hai, Tamu</span>
+                <button id="frame-collection-shortcut" type="button" class="ghost-btn hidden" onclick="openPersonalCollectionScreen()">Koleksi</button>
+            </div>
+            <div class="center-header">
+                <h2>Pilih Layout</h2>
+                <p class="subtitle">Tap jumlah foto yang kamu mau</p>
+            </div>
+            <div class="layout-preview-grid">
+                <button type="button" class="layout-preview-card" onclick="chooseLayout(1)">
+                    <div class="mini-color-frame" style="background:#F3E7DA;">
+                        <img class="mini-color-png" src="assets/frame-1x1-coksu.png" alt="1x1" onerror="this.style.opacity='0.2'">
+                    </div>
+                    <span class="color-card-label">1×1</span>
+                    <span class="layout-sub-label">3 gaya</span>
+                </button>
+                <button type="button" class="layout-preview-card" onclick="chooseLayout(4)">
+                    <div class="mini-color-frame" style="background:#F3E7DA;">
+                        <img class="mini-color-png" src="assets/frame-2x2-coksu.png" alt="2x2" onerror="this.style.opacity='0.2'">
+                    </div>
+                    <span class="color-card-label">2×2</span>
+                    <span class="layout-sub-label">4 pose</span>
+                </button>
+                <button type="button" class="layout-preview-card" onclick="chooseLayout(6)">
+                    <div class="mini-color-frame" style="background:#F3E7DA;">
+                        <img class="mini-color-png" src="assets/frame-3x2-coksu.png" alt="3x2" onerror="this.style.opacity='0.2'">
+                    </div>
+                    <span class="color-card-label">3×2</span>
+                    <span class="layout-sub-label">3 pose ×2</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3B. PILIH GAYA FRAME 1x1 -->
+    <section id="frame-1x1-options-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="backToFrameScreen()">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span class="badge-pill">1×1 Style</span>
+            </div>
+            <div class="center-header">
+                <h2>Pilih Desain 1×1</h2>
+                <p class="subtitle">Pilih vibe frame favoritmu</p>
+            </div>
+            <div id="frame-1x1-options-grid" class="color-preview-grid"></div>
+        </div>
+    </section>
+
+    <!-- 4. PILIH WARNA FRAME -->
+    <section id="color-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="backToFrameScreen()">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span id="chosen-layout-label" class="badge-pill">Frame 1x1</span>
+            </div>
+            <div class="center-header">
+                <h2>Pilih Warna</h2>
+                <p class="subtitle">Sesuaikan sama mood kamu</p>
+            </div>
+            <div id="color-preview-grid" class="color-preview-grid"></div>
+        </div>
+    </section>
+
+    <!-- 5. STUDIO KOLASE & KAMERA -->
+    <section id="collage-screen" class="screen hidden">
+        <div class="studio-header">
+            <button type="button" class="ghost-btn" onclick="backToColorScreen()">← Back</button>
+            <span id="slot-status" class="badge-pill">Slot #1 • 0/1</span>
+            <button type="button" id="save-collage-btn" class="primary-btn small-btn" disabled>Done</button>
+        </div>
+
+        <!-- Preview efek dengan contoh swatch berfilter -->
+        <div class="effect-bar">
+            <button type="button" class="effect-preview-card active-effect" data-effect="none" onclick="setPhotoEffect('none')">
+                <span class="effect-swatch effect-none"></span>
+                <span>Normal</span>
+            </button>
+            <button type="button" class="effect-preview-card" data-effect="bw" onclick="setPhotoEffect('bw')">
+                <span class="effect-swatch effect-bw"></span>
+                <span>B&amp;W</span>
+            </button>
+            <button type="button" class="effect-preview-card" data-effect="vintage" onclick="setPhotoEffect('vintage')">
+                <span class="effect-swatch effect-vintage"></span>
+                <span>Vintage</span>
+            </button>
+            <button type="button" class="effect-preview-card" data-effect="vintagedistort" onclick="setPhotoEffect('vintagedistort')">
+                <span class="effect-swatch effect-vintagedistort"></span>
+                <span>Film</span>
+            </button>
+        </div>
+
+        <div id="collage-outer" class="collage-outer layout-1">
+            <div id="collage-board" class="collage-board layout-1"></div>
+            <img id="custom-frame-overlay" class="custom-frame-overlay hidden" alt="Frame Overlay">
+            <div id="collage-actions-layer" class="collage-actions-layer"></div>
+            <div id="collage-wreath-footer" class="collage-footer hidden">
+                <strong>Ara &amp; Eri</strong>
+                <span>25.12.2026 • #forevERInlovewithARA</span>
+            </div>
+        </div>
+
+        <div id="capture-controls" class="capture-controls">
+            <button type="button" id="snap-btn" class="primary-btn">Jepret</button>
+            <button type="button" id="upload-gallery-btn" class="secondary-btn">Galeri</button>
+            <input type="file" id="gallery-file-input" accept="image/*" class="hidden">
+        </div>
+        <canvas id="photo-canvas" class="hidden"></canvas>
+    </section>
+
+    <!-- 6. PREVIEW GANTI WARNA SETELAH FOTO -->
+    <section id="post-color-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="backToCollageScreen()">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span class="badge-pill">Final Vibe</span>
+            </div>
+            <div class="center-header">
+                <h2>Cek Warna Frame</h2>
+            </div>
+            <img id="post-color-main-preview" class="preview-poster" alt="Preview Kolase">
+            <div id="post-color-options-grid" class="post-color-grid"></div>
+            <button type="button" id="confirm-post-color-btn" class="primary-btn">Lanjut Voice Note</button>
+        </div>
+    </section>
+
+    <!-- 7. VOICE NOTE -->
+    <section id="voice-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="backFromVoiceToPostColor()">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span class="badge-pill">Voice Note</span>
+            </div>
+            <div class="center-header">
+                <h2>Titip Ucapan Suara</h2>
+                <p class="subtitle">Opsional, boleh skip kalau mau</p>
+            </div>
+            <img id="voice-collage-preview" class="mini-poster" alt="Preview">
+            <div id="voice-recording-wave" class="voice-wave hidden" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="voice-actions">
+                <button type="button" id="record-btn" class="primary-btn">Rekam</button>
+                <button type="button" id="stop-btn" class="danger-btn hidden">Stop</button>
+            </div>
+            <div id="audio-playback" class="audio-playback hidden">
+                <audio id="audio-preview" controls></audio>
+                <button type="button" id="retake-audio-btn" class="ghost-btn small-btn">Ulangi</button>
+            </div>
+            <button type="button" id="proceed-review-btn" class="primary-btn">Cetak Foto</button>
+        </div>
+    </section>
+
+    <!-- 8. ROLL ANIMASI -->
+    <section id="roll-screen" class="screen hidden">
+        <div class="roll-stage">
+            <div class="roll-slot-bar"></div>
+            <div class="roll-mask">
+                <img id="roll-photo-img" class="roll-photo" alt="Printing">
+            </div>
+            <p class="roll-label">Printing your memories...</p>
+        </div>
+    </section>
+
+    <!-- 9. REVIEW & KIRIM -->
+    <section id="review-screen" class="screen hidden">
+        <div class="corner-back-wrap">
+            <button type="button" class="ghost-btn" onclick="backFromReviewToVoice()">← Back</button>
+        </div>
+        <div class="panel-card compact-panel">
+            <div class="top-bar">
+                <span id="review-guest-label" class="badge-pill">Dari: Tamu</span>
+            </div>
+            <div id="review-color-pills" class="review-color-pills"></div>
+            <img id="review-image" class="preview-poster" alt="Review Kolase">
+            <div id="review-voice-card" class="wedding-voice-card hidden">
+                <div class="voice-card-top">
+                    <button type="button" id="review-play-btn" class="wedding-play-btn">▶</button>
+                    <div class="voice-card-meta">
+                        <span class="voice-card-title">Pesan Suaramu</span>
+                        <span class="voice-card-time">Tap play untuk cek</span>
+                    </div>
+                    <div id="review-eq" class="mini-eq"><span></span><span></span><span></span><span></span></div>
+                </div>
+                <audio id="review-audio-player"></audio>
+            </div>
+            <button type="button" id="send-to-couple-btn" class="primary-btn">Kirim ke Ara &amp; Eri</button>
+        </div>
+    </section>
+
+    <!-- 10. MENGIRIM -->
+    <section id="sending-screen" class="screen hidden">
+        <div class="panel-card compact-panel center-header">
+            <h2>Mengirim Kenangan...</h2>
+            <p class="subtitle">Tunggu sebentar ya.</p>
+        </div>
+    </section>
+
+    <!-- 11. KOLEKSI PRIBADI (BISA SCROLL) -->
+    <section id="result-screen" class="screen hidden">
+        <div class="result-top-nav">
+            <div class="result-back-row">
+                <button type="button" class="ghost-btn" onclick="showOnlyScreen(frameScreen)">← Back</button>
+            </div>
+            <div class="result-retake-center">
+                <button type="button" class="primary-btn small-btn" onclick="startNewGuestFlow()">Foto Lagi</button>
+            </div>
+        </div>
+        <div class="panel-card result-panel">
+            <div class="center-header">
+                <h2 id="result-guest-heading">Terkirim ke Ara &amp; Eri</h2>
+                <p id="result-collection-count" class="subtitle"></p>
+            </div>
+            <div id="my-collection-list" class="my-collection-list single-item"></div>
+        </div>
+    </section>
+
+    <!-- MODAL CROP & ZOOM -->
+    <div id="crop-adjust-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <strong id="crop-modal-title">Geser, Zoom &amp; Crop</strong>
+                <button type="button" id="crop-close-btn" class="ghost-btn small-btn">✕</button>
+            </div>
+            <p class="crop-hint">Seret foto untuk atur posisi</p>
+            <div id="crop-viewport" class="crop-viewport">
+                <img id="crop-preview-img" class="crop-preview-img" alt="Crop Preview" draggable="false">
+            </div>
+            <div class="zoom-row">
+                <button type="button" id="zoom-out-btn" class="ghost-btn small-btn">−</button>
+                <input type="range" id="adjust-zoom-slider" min="1" max="3" step="0.05" value="1">
+                <button type="button" id="zoom-in-btn" class="ghost-btn small-btn">+</button>
+                <span id="adjust-zoom-val">1.0x</span>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="crop-reset-btn" class="ghost-btn small-btn">Reset</button>
+                <button type="button" id="crop-change-photo-btn" class="secondary-btn small-btn">Ganti</button>
+                <button type="button" id="crop-apply-btn" class="primary-btn small-btn">Pakai</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ZOOM HASIL -->
+    <div id="photo-zoom-modal" class="modal-backdrop hidden" onclick="closePhotoZoomModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <strong id="zoom-modal-title">Preview</strong>
+                <button type="button" class="ghost-btn small-btn" onclick="closePhotoZoomModal()">✕</button>
+            </div>
+            <img id="zoom-modal-img" class="zoom-modal-img" alt="Zoom Preview">
+            <div class="modal-actions">
+                <button type="button" id="zoom-download-btn" class="primary-btn small-btn">Save</button>
+                <button type="button" id="zoom-ig-btn" class="secondary-btn small-btn">IG Story</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
